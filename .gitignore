@@ -1,0 +1,73 @@
+﻿# Python caches and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Generated experiment results and schedules
+/results/
+/Figures/
+/schedule.json
+/result.json
+/result.tmp.*
+*.log
+
+# CUDA/C++ build artifacts
+/build/
+/dist/
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.a
+*.so
+*.dll
+*.dylib
+*.ptx
+*.cubin
+*.fatbin
+
+# GPU profiling reports
+*.nsys-rep
+*.qdrep
+*.ncu-rep
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Local editor and operating system files
+.vscode/
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Release upload assets are distributed through GitHub Releases
+/release-assets/
+/synthetic-data.zip
+/synthetic-data.zip.sha256
+
+# Downloaded synthetic datasets (Figures 4-6)
+# Keep the three case-study directories under data/ versioned.
+/data/data-generic/
+/data/data-p[4-9]/
+/data/data-V*/
