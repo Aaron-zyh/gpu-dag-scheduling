@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Yuanhai Zhang and contributors
 # SPDX-License-Identifier: MIT
 
-"""Prepare or measure the three single-DAG benchmarks for Tables 1 and 2."""
+"""Prepare or measure the single-DAG GPU and Ascend case studies."""
 import argparse
 import contextlib
 import csv
@@ -40,7 +40,7 @@ def compile_cuda(source, target, cc, nvcc):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--platform', required=True, choices=PLATFORMS)
+    parser.add_argument('--platform', required=True, choices=[*PLATFORMS, 'ascend310p'])
     for name in ('gaussian', 'laplace', 'stencil'):
         parser.add_argument('--' + name, default='data_' + name,
                             help='Directory name under data/ (default: data_%(dest)s)')
@@ -49,12 +49,19 @@ def main():
     parser.add_argument('--prepare-only', action='store_true')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--nvcc', default='nvcc')
+    parser.add_argument('--npu-binary', type=Path, help='Ascend dag_bench executable')
+    parser.add_argument('--npu-warmup', type=int, default=3)
+    parser.add_argument('--npu-updates', type=int, default=1_000_000)
     args = parser.parse_args()
     if args.task < 0 or any(not math.isfinite(v) or v <= 0 for v in args.averages):
         parser.error('Task ID must be nonnegative and average workloads finite and positive')
     if len(set(args.averages)) != len(args.averages):
         parser.error('--averages cannot contain duplicates')
-    sm, cc, gpu_name = PLATFORMS[args.platform]
+    if not 0 <= args.npu_warmup <= 100 or not 1 <= args.npu_updates <= 1048576:
+        parser.error('Invalid Ascend warmup or update count')
+    sm, cc, gpu_name = (8, None, 'Ascend310P') if args.platform == 'ascend310p' else PLATFORMS[args.platform]
+    if args.npu_binary is not None:
+        args.npu_binary = args.npu_binary.resolve()
     # Resolve outputs before changing cwd so caller-relative paths remain valid.
     output = (args.output or ROOT / 'results' / ('case_study_' + args.platform + '_' + datetime.now().strftime('%Y%m%d_%H%M%S_%f'))).resolve()
     inputs = {}
@@ -68,6 +75,10 @@ def main():
         inputs[name] = (directory, source)
     output.mkdir(parents=True, exist_ok=False)
     os.chdir(ROOT)
+    if args.platform == 'ascend310p':
+        from ascend.benchmark import run_ascend
+        run_ascend(args, ROOT, output, inputs)
+        return
     metadata = {'status': 'preparing', 'platform': args.platform, 'expected_sm': sm,
                 'expected_cc': cc, 'repetitions': 100, 'warmup_runs': 0,
                 'protocol': '100 fresh executor processes per case/method; host chrono around cudaGraphLaunch + stream synchronization; excludes parsing, compilation and graph construction',

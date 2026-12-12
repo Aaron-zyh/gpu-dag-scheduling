@@ -71,3 +71,7 @@ Desktop.ini
 /data/data-generic/
 /data/data-p[4-9]/
 /data/data-V*/
+
+# Local Ascend source archive; the maintained backend is code/ascend/.
+/dag-ascend/
+/dag-ascend-source.zip
